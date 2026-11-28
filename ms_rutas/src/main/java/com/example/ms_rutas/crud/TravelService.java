@@ -20,6 +20,7 @@ import com.example.ms_rutas.persistence.RouteRepository;
 import com.example.ms_rutas.persistence.Travel;
 import com.example.ms_rutas.persistence.TravelRepository;
 import com.example.ms_rutas.kafka.BusValidationClient;
+import com.example.ms_rutas.outbox.OutboxService;
 
 @Service
 @Transactional
@@ -28,19 +29,31 @@ public class TravelService {
     private final TravelRepository travelRepository;
     private final RouteRepository routeRepository;
     private final BusValidationClient busValidationClient;
+    private final OutboxService outboxService;
 
     public TravelService(TravelRepository travelRepository, RouteRepository routeRepository) {
         this.travelRepository = travelRepository;
         this.routeRepository = routeRepository;
         this.busValidationClient = new BusValidationClientUnavailable();
+        this.outboxService = null;
     }
 
-    @Autowired
     public TravelService(TravelRepository travelRepository, RouteRepository routeRepository,
                          BusValidationClient busValidationClient) {
         this.travelRepository = travelRepository;
         this.routeRepository = routeRepository;
         this.busValidationClient = busValidationClient;
+        this.outboxService = null;
+    }
+
+    @Autowired
+    public TravelService(TravelRepository travelRepository, RouteRepository routeRepository,
+                         BusValidationClient busValidationClient,
+                         OutboxService outboxService) {
+        this.travelRepository = travelRepository;
+        this.routeRepository = routeRepository;
+        this.busValidationClient = busValidationClient;
+        this.outboxService = outboxService;
     }
 
     @Transactional(readOnly = true)
@@ -87,7 +100,13 @@ public class TravelService {
                 horaSalida,
                 diasOperacion);
 
-        return TravelResponse.from(travelRepository.save(travel));
+        Travel saved = travelRepository.save(travel);
+        if (outboxService != null) {
+            outboxService.registerTravelCreated(
+                    saved.getId(), saved.getRoute().getId(),
+                    saved.getBusId(), correlationId);
+        }
+        return TravelResponse.from(saved);
     }
 
     public TravelResponse update(TravelUpdateRequest request) {
