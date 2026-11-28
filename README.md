@@ -80,3 +80,25 @@ Si el servicio falla después de publicar pero antes de marcar el registro, el
 evento puede publicarse nuevamente. Por ello el consumidor debe tratar `eventId`
 como clave de idempotencia. El esquema no incluye una columna de clave Kafka;
 `busId` se obtiene del payload.
+
+## Pruebas
+
+Ejecutar toda la suite y generar el reporte JaCoCo:
+
+```powershell
+cd ms_rutas
+.\mvnw.cmd clean verify
+```
+
+La cobertura se publica en `ms_rutas/target/site/jacoco/index.html`.
+La construcción falla si la cobertura de instrucciones queda por debajo del 60%.
+
+Las exclusiones justificadas son:
+
+- La clase principal de Spring Boot.
+- DTOs simples de entrada y salida.
+- Configuraciones de infraestructura Kafka.
+
+No se excluyen servicios, repositorios ni lógica de negocio. La suite incluye
+pruebas unitarias de City, Route, Travel, Kafka, bus.status.changed y Outbox,
+además del contexto Spring con Testcontainers.
