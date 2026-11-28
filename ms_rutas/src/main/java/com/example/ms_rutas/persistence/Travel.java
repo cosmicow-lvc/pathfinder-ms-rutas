@@ -145,4 +145,8 @@ public class Travel {
             this.activo = activo;
         }
     }
+
+    public void deactivate() {
+        this.activo = false;
+    }
 }

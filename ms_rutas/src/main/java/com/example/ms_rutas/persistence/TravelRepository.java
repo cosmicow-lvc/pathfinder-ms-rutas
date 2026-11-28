@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface TravelRepository extends JpaRepository<Travel, UUID> {
     boolean existsByRouteId(UUID routeId);
+    List<Travel> findByBusIdAndActivoTrue(UUID busId);
 
     @Query("""
             select t from Travel t
