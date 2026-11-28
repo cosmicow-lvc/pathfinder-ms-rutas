@@ -102,3 +102,36 @@ Las exclusiones justificadas son:
 No se excluyen servicios, repositorios ni lógica de negocio. La suite incluye
 pruebas unitarias de City, Route, Travel, Kafka, bus.status.changed y Outbox,
 además del contexto Spring con Testcontainers.
+
+## Posibles Detalles Técnicos
+
+- Request-reply entre instancias
+
+ReplyingKafkaTemplate requiere una configuración correcta del listener de respuestas y su correlación. Si en el futuro ejecutas varias instancias de ms-rutas, debes evitar que una instancia consuma la respuesta destinada a otra.
+
+- Outbox y eventos duplicados
+
+El patrón Outbox normalmente garantiza publicación al menos una vez, no exactamente una vez. Por eso, los consumidores deben soportar duplicados.
+
+## Correcciones Propuestas en la Revisión
+
+1. Añadir dos parámetros de trazabilidad:
+
+- Correlation Kafka propia.
+- Correlation de punta a punta preservada como x-correlation-id.
+
+2. Validar el correlation ID recibido por bus.validate.reply.
+
+3. Confirmar asincrónicamente las respuestas BFF con timeout y manejo de error.
+
+4. Simplificar la configuración del reply topic compartido y probar con dos instancias.
+
+5. Separar validación externa y persistencia transaccional.
+
+6. Mover Kafka fuera de la transacción de Outbox.
+
+7. Capturar violaciones referenciales en City/Route delete.
+
+8. Añadir pruebas E2E y multiinstancia antes de producción.
+
+9. Añadir límite de lote e intervalo configurable al poller Outbox.
