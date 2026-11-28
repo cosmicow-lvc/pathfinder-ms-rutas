@@ -1,6 +1,6 @@
 # Compiled class file
 *.class
-
+*.Contracts.md
 # Log file
 *.log
 
