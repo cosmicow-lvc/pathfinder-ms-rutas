@@ -11,6 +11,7 @@ import static org.mockito.Mockito.doThrow;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -24,6 +25,63 @@ import com.example.ms_rutas.persistence.TravelRepository;
 import com.example.ms_rutas.kafka.BusValidationClient;
 
 class TravelServiceTest {
+    @Test
+    void listAndFilterTravels() {
+        TravelRepository travelRepository = mock(TravelRepository.class);
+        RouteRepository routeRepository = mock(RouteRepository.class);
+        Route route = new Route(
+                new City("Santiago", "Chile", "Metropolitana"),
+                new City("Valparaiso", "Chile", "Valparaiso"));
+        com.example.ms_rutas.persistence.Travel travel =
+                new com.example.ms_rutas.persistence.Travel(
+                        route, UUID.randomUUID(), 10000, "CLP", 60,
+                        java.time.LocalTime.of(8, 30), new Integer[]{1, 2});
+        when(travelRepository.findTravels(1, 2, true)).thenReturn(List.of(travel));
+        TravelService service = new TravelService(travelRepository, routeRepository);
+
+        assertEquals(1, service.listTravels(1, 2, null, true).size());
+        assertEquals(1, service.listTravels(1, 2, 1, true).size());
+    }
+
+    @Test
+    void createValidTravel() {
+        TravelRepository travelRepository = mock(TravelRepository.class);
+        RouteRepository routeRepository = mock(RouteRepository.class);
+        BusValidationClient busValidationClient = mock(BusValidationClient.class);
+        UUID routeId = UUID.randomUUID();
+        Route route = new Route(
+                new City("Santiago", "Chile", "Metropolitana"),
+                new City("Valparaiso", "Chile", "Valparaiso"));
+        when(routeRepository.findById(routeId)).thenReturn(Optional.of(route));
+        when(travelRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        TravelService service =
+                new TravelService(travelRepository, routeRepository, busValidationClient);
+
+        var result = service.create(new TravelCreateRequest(
+                routeId, UUID.randomUUID(), 15000, "CLP", 90,
+                "08:30", new Integer[]{1, 2, 3}), "corr-valid");
+
+        assertEquals(15000, result.costo());
+        assertEquals(Boolean.TRUE, result.activo());
+    }
+
+    @Test
+    void rejectInvalidDurationTimeAndDays() {
+        TravelRepository travelRepository = mock(TravelRepository.class);
+        RouteRepository routeRepository = mock(RouteRepository.class);
+        TravelService service = new TravelService(travelRepository, routeRepository);
+        UUID routeId = UUID.randomUUID();
+
+        assertThrows(DomainException.class, () -> service.create(new TravelCreateRequest(
+                routeId, UUID.randomUUID(), 10000, "CLP", 0,
+                "08:30", new Integer[]{1, 2})));
+        assertThrows(DomainException.class, () -> service.create(new TravelCreateRequest(
+                routeId, UUID.randomUUID(), 10000, "CLP", 60,
+                "hora", new Integer[]{1, 2})));
+        assertThrows(DomainException.class, () -> service.create(new TravelCreateRequest(
+                routeId, UUID.randomUUID(), 10000, "CLP", 60,
+                "08:30", new Integer[]{8})));
+    }
 
     @Test
     void createRejectsMissingRoute() {
