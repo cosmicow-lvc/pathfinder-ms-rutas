@@ -47,7 +47,7 @@ services:
     entrypoint: ["/bin/bash", "-c"]
     command:
       - |
-        topics="rutas.city.list rutas.city.get rutas.city.create rutas.city.update rutas.city.delete rutas.ruta.list rutas.ruta.get rutas.ruta.create rutas.ruta.delete rutas.travel.list rutas.travel.get rutas.travel.create rutas.travel.update"
+        topics="rutas.city.list rutas.city.get rutas.city.create rutas.city.update rutas.city.delete rutas.ruta.list rutas.ruta.get rutas.ruta.create rutas.ruta.delete rutas.travel.list rutas.travel.get rutas.travel.create rutas.travel.update bus.validate"
         for topic in $$topics; do
           kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic "$$topic" --partitions 1 --replication-factor 1
           kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic "$$topic.reply" --partitions 1 --replication-factor 1
