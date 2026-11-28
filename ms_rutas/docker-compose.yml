@@ -52,7 +52,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SERVER_PORT: 8080
-      FLYWAY_ENABLED: "false"
+      FLYWAY_ENABLED: "true"
     depends_on:
       postgres:
         condition: service_healthy

@@ -45,3 +45,14 @@ docker compose down -v
 El Actuator queda disponible en `http://localhost:8080/actuator/health`.
 
 Las dependencias usan nombres DNS internos: `postgres:5432` y `kafka:9092`.
+
+## Persistencia
+
+El esquema de PostgreSQL se crea mediante la migración Flyway
+`src/main/resources/db/migration/V1__create_ms_rutas_schema.sql`.
+
+Las entidades JPA respetan las tablas `cities`, `routes`, `travels` y `outbox`.
+`travels.rute_id` se mantiene exactamente con ese nombre y no existe una entidad JPA
+para buses externos. `dias_operacion` utiliza `INTEGER[]`, `hora_salida` utiliza `TIME`
+y `outbox.payload` utiliza `JSONB`. Hibernate usa `ddl-auto=validate` y no modifica
+el esquema automáticamente.
