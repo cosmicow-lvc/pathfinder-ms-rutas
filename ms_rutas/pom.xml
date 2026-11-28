@@ -140,6 +140,34 @@
       	      <goal>report</goal>
       	    </goals>
       	  </execution>
+      	  <execution>
+      	    <id>coverage-check</id>
+      	    <phase>verify</phase>
+      	    <goals>
+      	      <goal>check</goal>
+      	    </goals>
+      	    <configuration>
+      	      <excludes>
+      	        <exclude>com/example/ms_rutas/*Application.class</exclude>
+      	        <exclude>com/example/ms_rutas/crud/dto/*</exclude>
+      	        <exclude>com/example/ms_rutas/kafka/dto/*</exclude>
+      	        <exclude>com/example/ms_rutas/kafka/*KafkaConfiguration.class</exclude>
+      	        <exclude>com/example/ms_rutas/kafka/*KafkaConfig.class</exclude>
+      	      </excludes>
+      	      <rules>
+      	        <rule>
+      	          <element>BUNDLE</element>
+      	          <limits>
+      	            <limit>
+      	              <counter>INSTRUCTION</counter>
+      	              <value>COVEREDRATIO</value>
+      	              <minimum>0.60</minimum>
+ 	            </limit>
+ 	          </limits>
+ 	        </rule>
+ 	      </rules>
+ 	     </configuration>
+ 	  </execution>
       	</executions>
     	</plugin>
 		</plugins>
