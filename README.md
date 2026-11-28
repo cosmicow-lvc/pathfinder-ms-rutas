@@ -67,3 +67,16 @@ Los `eventId` procesados se almacenan en `processed_kafka_events`. Esta tabla
 operativa permite controlar entregas duplicadas y no pertenece al modelo de
 dominio oficial. Los errores de deserialización se registran y se descartan;
 los errores de procesamiento usan reintentos Kafka configurados.
+
+## Transactional Outbox
+
+Al crear un viaje se guarda `travel.created` en la tabla `outbox` dentro de la
+misma transacción que persiste el viaje. Un poller cada segundo publica los
+eventos pendientes y marca `publicado=true` únicamente después de la confirmación
+de Kafka. Usa `busId` como clave del mensaje.
+
+Si Kafka falla antes de confirmar, el registro permanece pendiente y se reintenta.
+Si el servicio falla después de publicar pero antes de marcar el registro, el
+evento puede publicarse nuevamente. Por ello el consumidor debe tratar `eventId`
+como clave de idempotencia. El esquema no incluye una columna de clave Kafka;
+`busId` se obtiene del payload.
