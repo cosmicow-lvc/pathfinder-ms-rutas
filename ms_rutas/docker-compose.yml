@@ -52,6 +52,7 @@ services:
           kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic "$$topic" --partitions 1 --replication-factor 1
           kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic "$$topic.reply" --partitions 1 --replication-factor 1
         done
+        kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic bus.status.changed --partitions 1 --replication-factor 1
 
   ms-rutas:
     build:
