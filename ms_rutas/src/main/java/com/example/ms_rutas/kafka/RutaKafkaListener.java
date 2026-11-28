@@ -142,7 +142,11 @@ public class RutaKafkaListener {
     public void travelCreate(ConsumerRecord<String, String> record) {
         execute(record, "rutas.travel.create.reply", () -> {
             TravelCreateRequest request = parse(record, TravelCreateRequest.class);
-            return travelService.create(request);
+            String correlationId = header(record, "kafka_correlationId");
+            if (correlationId == null) {
+                correlationId = header(record, "x-correlation-id");
+            }
+            return travelService.create(request, correlationId);
         });
     }
 
@@ -172,5 +176,11 @@ public class RutaKafkaListener {
                          String fallbackReplyTopic,
                          java.util.function.Supplier<Object> operation) {
         applicationService.execute(record, fallbackReplyTopic, operation);
+    }
+
+    private String header(ConsumerRecord<String, String> record, String name) {
+        org.apache.kafka.common.header.Header header = record.headers().lastHeader(name);
+        return header == null ? null
+                : new String(header.value(), java.nio.charset.StandardCharsets.UTF_8);
     }
 }

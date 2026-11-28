@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -20,6 +21,7 @@ import com.example.ms_rutas.persistence.City;
 import com.example.ms_rutas.persistence.Route;
 import com.example.ms_rutas.persistence.RouteRepository;
 import com.example.ms_rutas.persistence.TravelRepository;
+import com.example.ms_rutas.kafka.BusValidationClient;
 
 class TravelServiceTest {
 
@@ -66,6 +68,56 @@ class TravelServiceTest {
                         "08:30", new Integer[]{1, 1, 3})));
 
         assertEquals("BAD_REQUEST", exception.getCode());
+        verify(travelRepository, never()).save(any());
+    }
+
+    @Test
+    void createDoesNotPersistWhenBusDoesNotExist() {
+        TravelRepository travelRepository = mock(TravelRepository.class);
+        RouteRepository routeRepository = mock(RouteRepository.class);
+        BusValidationClient busValidationClient = mock(BusValidationClient.class);
+        UUID routeId = UUID.randomUUID();
+        UUID busId = UUID.randomUUID();
+        Route route = new Route(
+                new City("Santiago", "Chile", "Metropolitana"),
+                new City("Valparaiso", "Chile", "Valparaiso"));
+        when(routeRepository.findById(routeId)).thenReturn(Optional.of(route));
+        doThrow(new DomainException("BUS_NOT_FOUND", "El bus no existe"))
+                .when(busValidationClient).validate(busId, "corr-1");
+        TravelService service =
+                new TravelService(travelRepository, routeRepository, busValidationClient);
+
+        DomainException exception = assertThrows(DomainException.class,
+                () -> service.create(new TravelCreateRequest(
+                        routeId, busId, 15000, "CLP", 90,
+                        "08:30", new Integer[]{1, 2, 3}), "corr-1"));
+
+        assertEquals("BUS_NOT_FOUND", exception.getCode());
+        verify(travelRepository, never()).save(any());
+    }
+
+    @Test
+    void createDoesNotPersistWhenBusIsInactive() {
+        TravelRepository travelRepository = mock(TravelRepository.class);
+        RouteRepository routeRepository = mock(RouteRepository.class);
+        BusValidationClient busValidationClient = mock(BusValidationClient.class);
+        UUID routeId = UUID.randomUUID();
+        UUID busId = UUID.randomUUID();
+        Route route = new Route(
+                new City("Santiago", "Chile", "Metropolitana"),
+                new City("Valparaiso", "Chile", "Valparaiso"));
+        when(routeRepository.findById(routeId)).thenReturn(Optional.of(route));
+        doThrow(new DomainException("BUS_NOT_ACTIVE", "El bus no está activo"))
+                .when(busValidationClient).validate(busId, "corr-2");
+        TravelService service =
+                new TravelService(travelRepository, routeRepository, busValidationClient);
+
+        DomainException exception = assertThrows(DomainException.class,
+                () -> service.create(new TravelCreateRequest(
+                        routeId, busId, 15000, "CLP", 90,
+                        "08:30", new Integer[]{1, 2, 3}), "corr-2"));
+
+        assertEquals("BUS_NOT_ACTIVE", exception.getCode());
         verify(travelRepository, never()).save(any());
     }
 

@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import com.example.ms_rutas.crud.dto.TravelCreateRequest;
 import com.example.ms_rutas.crud.dto.TravelResponse;
@@ -18,6 +19,7 @@ import com.example.ms_rutas.persistence.Route;
 import com.example.ms_rutas.persistence.RouteRepository;
 import com.example.ms_rutas.persistence.Travel;
 import com.example.ms_rutas.persistence.TravelRepository;
+import com.example.ms_rutas.kafka.BusValidationClient;
 
 @Service
 @Transactional
@@ -25,10 +27,20 @@ public class TravelService {
 
     private final TravelRepository travelRepository;
     private final RouteRepository routeRepository;
+    private final BusValidationClient busValidationClient;
 
     public TravelService(TravelRepository travelRepository, RouteRepository routeRepository) {
         this.travelRepository = travelRepository;
         this.routeRepository = routeRepository;
+        this.busValidationClient = new BusValidationClientUnavailable();
+    }
+
+    @Autowired
+    public TravelService(TravelRepository travelRepository, RouteRepository routeRepository,
+                         BusValidationClient busValidationClient) {
+        this.travelRepository = travelRepository;
+        this.routeRepository = routeRepository;
+        this.busValidationClient = busValidationClient;
     }
 
     @Transactional(readOnly = true)
@@ -51,11 +63,17 @@ public class TravelService {
     }
 
     public TravelResponse create(TravelCreateRequest request) {
+        return create(request, null);
+    }
+
+    public TravelResponse create(TravelCreateRequest request, String correlationId) {
         validateCreateRequest(request);
 
         Route route = routeRepository.findById(request.rutaId())
                 .orElseThrow(() -> new DomainException("NOT_FOUND",
                         "Ruta " + request.rutaId() + " no existe"));
+
+        busValidationClient.validate(request.busId(), correlationId);
 
         LocalTime horaSalida = parseTime(request.horaSalida());
         Integer[] diasOperacion = Arrays.copyOf(request.diasOperacion(), request.diasOperacion().length);
@@ -155,6 +173,13 @@ public class TravelService {
         if (day == null || day < 1 || day > 7) {
             throw new DomainException("BAD_REQUEST",
                     "Los dias de operacion deben estar entre 1 y 7");
+        }
+    }
+
+    private static class BusValidationClientUnavailable implements BusValidationClient {
+        @Override
+        public void validate(UUID busId, String correlationId) {
+            // The two-argument constructor is retained for isolated unit tests.
         }
     }
 }
