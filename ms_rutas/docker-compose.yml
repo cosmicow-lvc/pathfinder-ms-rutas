@@ -39,6 +39,20 @@ services:
       timeout: 10s
       retries: 30
 
+  kafka-init-topics:
+    image: confluentinc/cp-kafka:7.6.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        topics="rutas.city.list rutas.city.get rutas.city.create rutas.city.update rutas.city.delete rutas.ruta.list rutas.ruta.get rutas.ruta.create rutas.ruta.delete rutas.travel.list rutas.travel.get rutas.travel.create rutas.travel.update"
+        for topic in $$topics; do
+          kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic "$$topic" --partitions 1 --replication-factor 1
+          kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic "$$topic.reply" --partitions 1 --replication-factor 1
+        done
+
   ms-rutas:
     build:
       context: .
