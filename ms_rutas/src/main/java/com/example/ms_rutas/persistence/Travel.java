@@ -67,6 +67,19 @@ public class Travel {
     protected Travel() {
     }
 
+    public Travel(Route route, UUID busId, Integer costo, String divisa,
+                  Integer duracionMinutos, LocalTime horaSalida,
+                  Integer[] diasOperacion) {
+        this.route = route;
+        this.busId = busId;
+        this.costo = costo;
+        this.divisa = divisa;
+        this.duracionMinutos = duracionMinutos;
+        this.horaSalida = horaSalida;
+        this.diasOperacion = diasOperacion;
+        this.activo = true;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -109,5 +122,27 @@ public class Travel {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public void update(Integer costo, String divisa, Integer duracionMinutos,
+                       LocalTime horaSalida, Integer[] diasOperacion, Boolean activo) {
+        if (costo != null) {
+            this.costo = costo;
+        }
+        if (divisa != null) {
+            this.divisa = divisa;
+        }
+        if (duracionMinutos != null) {
+            this.duracionMinutos = duracionMinutos;
+        }
+        if (horaSalida != null) {
+            this.horaSalida = horaSalida;
+        }
+        if (diasOperacion != null) {
+            this.diasOperacion = diasOperacion;
+        }
+        if (activo != null) {
+            this.activo = activo;
+        }
     }
 }
