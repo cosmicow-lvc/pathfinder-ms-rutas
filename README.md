@@ -56,3 +56,14 @@ Las entidades JPA respetan las tablas `cities`, `routes`, `travels` y `outbox`.
 para buses externos. `dias_operacion` utiliza `INTEGER[]`, `hora_salida` utiliza `TIME`
 y `outbox.payload` utiliza `JSONB`. Hibernate usa `ddl-auto=validate` y no modifica
 el esquema automáticamente.
+
+## Eventos de estado de buses
+
+`ms-rutas` consume `bus.status.changed` y desactiva únicamente los viajes activos
+asociados al `busId`. El evento `ACTIVO` no reactiva viajes. La reactivación debe
+realizarse mediante `updateTravel`.
+
+Los `eventId` procesados se almacenan en `processed_kafka_events`. Esta tabla
+operativa permite controlar entregas duplicadas y no pertenece al modelo de
+dominio oficial. Los errores de deserialización se registran y se descartan;
+los errores de procesamiento usan reintentos Kafka configurados.
