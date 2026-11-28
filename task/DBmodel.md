@@ -1,29 +1,43 @@
-# Modelo de datos oficial de ms-rutas
+Actúa como un desarrollador Backend Senior especializado en Spring Boot, Hibernate, PostgreSQL y Flyway.
 
-El modelo de datos de este microservicio ya está definido mediante un diagrama entidad-relación. No debes diseñar un modelo alternativo ni cambiar los tipos de identificadores.
+Necesito implementar el modelo de persistencia del microservicio `ms-rutas`.
 
-## Tablas y columnas
+### 1. Inspección previa obligatoria
 
-### cities
+Antes de modificar cualquier archivo:
 
+- Inspecciona la estructura actual del proyecto.
+- Revisa las migraciones Flyway existentes.
+- Inspecciona el esquema real de PostgreSQL.
+- Comprueba qué tablas y columnas ya existen.
+- Verifica los tipos de datos, claves primarias, claves foráneas e índices.
+- Identifica si hay información existente que deba preservarse.
+
+No debes recrear tablas existentes ni ejecutar migraciones destructivas.
+
+Si no tienes acceso a la base de datos, indícalo y solicita el esquema SQL o un respaldo antes de generar migraciones que puedan alterar estructuras existentes.
+
+### 2. Modelo oficial
+
+Implementa las siguientes entidades JPA respetando estrictamente el modelo:
+
+**cities**
 - id: INT, PK.
 - nombre: VARCHAR.
 - pais: VARCHAR.
 - region: VARCHAR.
 
-### routes
-
+**routes**
 - id: UUID, PK.
 - inicio: INT, FK hacia cities.id.
 - destino: INT, FK hacia cities.id.
 - updated_at: TIMESTAMP.
 - created_at: TIMESTAMP.
 
-### travels
-
+**travels**
 - id: UUID, PK.
-- rute_id: UUID, FK hacia routes.id (confirmar el nombre exacto de la columna en el esquema SQL existente).
-- bus_id: UUID, referencia externa a ms-buses.
+- rute_id: UUID, FK hacia routes.id.
+- bus_id: UUID, referencia externa.
 - costo: INT.
 - divisa: VARCHAR.
 - duracion_minutos: INT.
@@ -33,35 +47,51 @@ El modelo de datos de este microservicio ya está definido mediante un diagrama 
 - updated_at: TIMESTAMP.
 - created_at: TIMESTAMP.
 
-### outbox
-
+**outbox**
 - id: INT, PK.
 - evento: VARCHAR.
-- payload: OBJECT/JSON.
+- payload: JSON.
 - publicado: BOOLEAN.
 - created_at: TIMESTAMP.
 
-## Relaciones
+Importante: confirma el nombre exacto de la columna `rute_id` en el esquema existente. No lo cambies arbitrariamente a `route_id`.
 
-- Una ruta tiene una ciudad de inicio y una ciudad de destino.
-- Ambas referencias apuntan a cities.id.
-- Una ciudad puede participar en múltiples rutas.
-- Un viaje pertenece a una ruta.
-- Un viaje referencia un bus mediante bus_id.
-- El bus pertenece a otro microservicio y no debe convertirse en una entidad JPA local.
-- Outbox almacena eventos para su publicación posterior en Kafka.
+### 3. Relaciones JPA
 
-## Reglas obligatorias
+Implementa las relaciones correspondientes:
 
-1. Respetar los tipos de datos existentes.
-2. Mantener los nombres de tablas y columnas del esquema.
-3. No convertir identificadores INT en UUID.
-4. No cambiar costo de INT a DECIMAL sin autorización.
-5. Mantener dias_operacion como arreglo de enteros.
-6. Mantener hora_salida como tipo TIME.
-7. No crear tablas para buses o drivers en ms-rutas.
-8. No crear entidades para users, sessions o roles, porque pertenecen a otros componentes del sistema.
-9. No modificar el esquema existente sin justificar y documentar la migración necesaria.
-10. Antes de implementar Flyway, inspeccionar el estado real de la base de datos y las migraciones existentes para evitar recrear tablas o perder información.
+- Route tiene una ciudad de inicio y una ciudad de destino.
+- Ambas relaciones apuntan a City.
+- Travel pertenece a Route.
+- Travel contiene un `busId` UUID, sin relación JPA con una entidad Bus.
+- Outbox almacena eventos pendientes de publicación.
 
-El contrato Kafka y schema.graphql siguen siendo la referencia para los mensajes intercambiados entre microservicios. Los nombres de columnas de la base de datos pueden utilizar snake_case, mientras que los DTOs Kafka deben utilizar camelCase.
+No crees entidades para buses, conductores, usuarios, sesiones ni roles.
+
+### 4. Consideraciones técnicas
+
+- Utiliza Spring Data JPA.
+- Respeta los tipos PostgreSQL.
+- Conserva `dias_operacion` como arreglo de enteros.
+- Conserva `hora_salida` como TIME.
+- Utiliza UUID para las claves correspondientes.
+- Implementa correctamente los campos de auditoría.
+- Evita relaciones bidireccionales innecesarias.
+- Configura Hibernate para no modificar automáticamente el esquema de producción.
+- Utiliza Flyway para gestionar las migraciones.
+
+### 5. Migraciones
+
+Genera las migraciones necesarias únicamente después de conocer el estado real de la base de datos.
+
+Las migraciones deben ser incrementales, versionadas y compatibles con los datos existentes.
+
+### Resultado esperado
+
+- Entidades JPA.
+- Repositorios Spring Data JPA.
+- Migraciones Flyway.
+- Configuración de persistencia.
+- Documentación breve de las decisiones tomadas.
+
+Finalmente, ejecuta las migraciones en un entorno de desarrollo y verifica que las entidades correspondan con las tablas reales.
