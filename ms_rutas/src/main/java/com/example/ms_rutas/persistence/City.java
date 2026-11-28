@@ -48,4 +48,10 @@ public class City {
     public String getRegion() {
         return region;
     }
+
+    public void update(String nombre, String pais, String region) {
+        this.nombre = nombre;
+        this.pais = pais;
+        this.region = region;
+    }
 }
