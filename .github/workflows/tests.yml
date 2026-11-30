@@ -28,7 +28,7 @@ jobs:
           cache-dependency-path: ms_rutas/pom.xml
 
       - name: Run tests and enforce coverage threshold
-        run: ./mvnw --batch-mode --no-transfer-progress verify
+        run: bash ./mvnw --batch-mode --no-transfer-progress verify
 
       - name: Upload JaCoCo coverage report
         if: always()
